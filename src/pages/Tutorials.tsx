@@ -838,8 +838,9 @@ export default function Tutorials() {
               {previewVideo.previewUrl || !adminApi.isMockMode() ? (
                 <video
                   controls
+                  crossOrigin="use-credentials"
                   className="max-h-96 w-full"
-                  src={previewVideo.previewUrl ?? `/api/tutorials/${previewVideo.id}/stream`}
+                 src={previewVideo.previewUrl ?? previewVideo.streamUrl}
                 />
               ) : (
                 <div className="flex h-56 flex-col items-center justify-center px-6 text-center text-white/80">

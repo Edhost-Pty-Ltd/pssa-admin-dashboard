@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { adminApi } from "../../lib/adminApi";
 import { api } from "../../lib/api";
+import { Background } from "../Backgrounds";
 import { Icon, type IconName } from "../Icon";
 import { Wordmark } from "../Wordmark";
 
@@ -159,16 +160,40 @@ function SidebarContent({
           collapsed ? "justify-center px-3 py-5" : "justify-between px-5 py-5"
         }`}
       >
-        {collapsed ? (
-          <Link
-            to="/admin"
-            onMouseEnter={(e) => showTooltip(e, "PSASA Operations")}
+        {/* Desktop: clicking the logo minimises or expands the sidebar. Mobile: the logo links home. */}
+        {onToggleCollapse ? (
+          <button
+            type="button"
+            onClick={() => {
+              hideTooltip();
+              onToggleCollapse();
+            }}
+            onMouseEnter={(e) => showTooltip(e, "Expand sidebar")}
             onMouseLeave={hideTooltip}
-            className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-white/14 to-white/4 font-display text-xl font-bold text-white ring-1 ring-white/15 transition hover:scale-105 hover:ring-green/50"
-            aria-label="PSASA Admin home"
+            aria-label={collapsed ? "Expand sidebar" : "Minimize sidebar"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand sidebar" : "Minimize sidebar"}
+            className={
+              collapsed
+                ? "flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-white/14 to-white/4 font-display text-xl font-bold text-white ring-1 ring-white/15 transition hover:scale-105 hover:ring-green/50"
+                : "group flex flex-col text-left leading-none"
+            }
           >
-            P<span className="text-green">.</span>
-          </Link>
+            {collapsed ? (
+              <>
+                P<span className="text-green">.</span>
+              </>
+            ) : (
+              <>
+                <span className="font-display text-[24px] font-bold tracking-tight text-white">
+                  PSASA<span className="text-green">.</span>
+                </span>
+                <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                  Personal Shoppers &amp; Sourcing Association
+                </span>
+              </>
+            )}
+          </button>
         ) : (
           <Wordmark tone="light" compact />
         )}
@@ -268,29 +293,6 @@ function SidebarContent({
           {!collapsed && <span>Sign out</span>}
         </button>
 
-        {!isMobile && onToggleCollapse && (
-          <button
-            type="button"
-            onClick={() => {
-              hideTooltip();
-              onToggleCollapse();
-            }}
-            onMouseEnter={(e) => showTooltip(e, collapsed ? "Expand sidebar" : "Minimize sidebar")}
-            onMouseLeave={hideTooltip}
-            className={`mt-1 flex w-full items-center rounded-2xl border border-white/10 bg-white/4 text-xs font-semibold text-sand/90 transition hover:border-sand/30 hover:bg-white/10 hover:text-white ${
-              collapsed ? "justify-center p-2.5" : "justify-between px-3.5 py-2"
-            }`}
-            aria-label={collapsed ? "Expand sidebar" : "Minimize sidebar"}
-            aria-expanded={!collapsed}
-          >
-            {!collapsed && <span>Minimize Sidebar</span>}
-            <Icon
-              name="chevron"
-              size={15}
-              className={`transition-transform duration-300 ${collapsed ? "rotate-0" : "rotate-180"}`}
-            />
-          </button>
-        )}
       </div>
 
       {collapsed && tooltip && (
@@ -325,8 +327,6 @@ export function AdminLayout() {
   });
   const location = useLocation();
   const navigate = useNavigate();
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number | null>(null);
 
   const ambient = useMemo(() => getAmbientProfile(location.pathname), [location.pathname]);
 
@@ -383,75 +383,10 @@ export function AdminLayout() {
     };
   }, [navigate]);
 
-  useEffect(() => {
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    };
-  }, []);
-
-  const handlePointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = canvasRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = (((e.clientX - rect.left) / rect.width) * 100).toFixed(2);
-    const y = (((e.clientY - rect.top) / rect.height) * 100).toFixed(2);
-    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(() => {
-      el.style.setProperty("--mx", `${x}%`);
-      el.style.setProperty("--my", `${y}%`);
-    });
-  };
-
   return (
-    <div
-      ref={canvasRef}
-      onMouseMove={handlePointerMove}
-      className="admin-ambient-canvas min-h-screen text-ink lg:flex"
-      style={
-        {
-          "--aura-primary": ambient.primary,
-          "--aura-secondary": ambient.secondary,
-          "--aura-tertiary": ambient.tertiary,
-        } as React.CSSProperties
-      }
-    >
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <img
-          src="/images/forest-river-bg.jpg"
-          alt=""
-          className="h-full w-full object-cover object-center opacity-85 saturate-[1.02] contrast-[1.02]"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(243, 246, 247, 0.56) 0%, rgba(244, 247, 248, 0.30) 42%, rgba(239, 230, 212, 0.34) 100%)",
-          }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(circle at 85% 15%, rgba(24, 162, 105, 0.06) 0%, transparent 55%), radial-gradient(circle at 15% 90%, rgba(11, 32, 55, 0.08) 0%, transparent 55%)",
-          }}
-        />
-      </div>
+    <div className="admin-ambient-canvas min-h-screen text-ink lg:flex">
+      <Background kind="dashboard" className="fixed inset-0 z-0" />
 
-      <div className="admin-ambient-glow pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
-      <div className="admin-ambient-grid pointer-events-none fixed inset-0 z-0 opacity-35" aria-hidden="true" />
-      <div
-        className="admin-ambient-orb pointer-events-none fixed -top-24 right-[-6%] z-0 h-[420px] w-[420px] rounded-full opacity-45 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(239, 230, 212, 0.9) 0%, rgba(24, 162, 105, 0.14) 55%, transparent 75%)" }}
-        aria-hidden="true"
-      />
-      <div
-        className="admin-ambient-orb pointer-events-none fixed bottom-[-120px] left-[22%] z-0 h-[380px] w-[380px] rounded-full opacity-35 blur-3xl"
-        style={{
-          background: "radial-gradient(circle, rgba(24, 162, 105, 0.22) 0%, rgba(11, 32, 55, 0.08) 60%, transparent 80%)",
-          animationDelay: "-6s",
-        }}
-        aria-hidden="true"
-      />
 
       <aside
         className={`relative z-20 hidden shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
@@ -462,19 +397,6 @@ export function AdminLayout() {
           <div className="relative h-full rounded-[26px] shadow-[0_22px_50px_-14px_rgba(11,32,55,0.38)]">
             <SidebarContent collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
 
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              aria-label={collapsed ? "Expand sidebar" : "Minimize sidebar"}
-              title={collapsed ? "Expand sidebar" : "Minimize sidebar"}
-              className="absolute top-12 -right-3 z-30 flex h-6 w-6 items-center justify-center rounded-full border border-line bg-white text-navy shadow-md transition-all duration-200 hover:scale-110 hover:border-green hover:text-green-dark"
-            >
-              <Icon
-                name="chevron"
-                size={13}
-                className={`transition-transform duration-300 ${collapsed ? "rotate-0" : "rotate-180"}`}
-              />
-            </button>
           </div>
         </div>
       </aside>

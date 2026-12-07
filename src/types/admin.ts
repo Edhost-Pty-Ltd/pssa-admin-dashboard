@@ -207,6 +207,7 @@ export interface TutorialRecord {
   createdAt: string;
   /** Local object URL used in mock mode for in-browser video preview. */
   previewUrl?: string;
+  streamUrl?: string;
 }
 
 export interface ExamOption {

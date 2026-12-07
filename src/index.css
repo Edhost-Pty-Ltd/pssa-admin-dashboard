@@ -32,6 +32,7 @@
   --color-green-soft: #eaf8f1;
   --color-sand: #efe6d4;
   --color-sand-dark: #d9c7a3;
+  --color-sand-light: #f7f1e6;
 }
 
 @layer base {
@@ -3607,4 +3608,10 @@ td small {
   .glass-card:hover {
     transform: none;
   }
+}
+
+/* Film grain, same as the landing page */
+.grain {
+  background-image: url("/images/grain.png");
+  background-size: 160px 160px;
 }
