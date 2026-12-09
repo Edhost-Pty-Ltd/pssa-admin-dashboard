@@ -186,7 +186,7 @@ function SidebarContent({
             ) : (
               <>
                 <span className="font-display text-[24px] font-bold tracking-tight text-white">
-                  PSASA<span className="text-green">.</span>
+                  PSSA<span className="text-green">.</span>
                 </span>
                 <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
                   Personal Shoppers &amp; Sourcing Association
@@ -458,7 +458,7 @@ export function AdminLayout() {
                   PA
                 </div>
                 <div className="hidden text-left leading-tight sm:block">
-                  <p className="text-xs font-bold text-navy">PSASA Admin</p>
+                  <p className="text-xs font-bold text-navy">PSSA Admin</p>
                   <p className="text-[11px] text-muted">Concierge &amp; Compliance</p>
                 </div>
               </div>

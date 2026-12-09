@@ -699,7 +699,7 @@ export default function Tutorials() {
                   type="text"
                   value={examDocTitle}
                   onChange={(e) => setExamDocTitle(e.target.value)}
-                  placeholder="e.g. PSASA Verification Exam Guide"
+                  placeholder="e.g. PSSA Verification Exam Guide"
                   className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm focus:border-green focus:outline-none"
                 />
               </div>
@@ -847,7 +847,7 @@ export default function Tutorials() {
                   <Icon name="play" size={28} className="text-sand" />
                   <p className="mt-2 text-sm font-semibold">Seeded sandbox video placeholder</p>
                   <p className="mt-1 text-xs text-white/60">
-                    Upload a real video file via &ldquo;Upload Tutorial Video&rdquo; to preview playback in sandbox mode, or connect the PSASA backend to stream stored videos.
+                    Upload a real video file via &ldquo;Upload Tutorial Video&rdquo; to preview playback in sandbox mode, or connect the PSSA backend to stream stored videos.
                   </p>
                 </div>
               )}
