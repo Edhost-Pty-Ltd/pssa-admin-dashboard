@@ -22,7 +22,7 @@ import type {
   VerificationApplication,
   VerificationDecision,
 } from "../types/admin";
-import { api } from "./api";
+import { api, apiFile } from "./api";
 
 const CACHE_TTL_MS = 15_000;
 const cache = new Map<string, { data: unknown; ts: number; promise?: Promise<unknown> }>();
@@ -139,9 +139,16 @@ function mapDocLabel(type: string): string {
 }
 
 function mapMemberStatus(status: string | null | undefined): MemberStatus {
+  if (status === "active") return "ACTIVE";
   if (status === "suspended" || status === "revoked") return "SUSPENDED";
-  if (!status || status === "pending") return "PROBATION";
-  return "ACTIVE";
+  if (status === "expired" || status === "resigned") return "INACTIVE";
+  // No membership status yet = still applying (shown under Verifications, not Members)
+  return "PROBATION";
+}
+
+// A member whose membership is suspended/revoked shows as SUSPENDED in Verifications too
+function isSuspendedMember(status: string | null | undefined) {
+  return status === "suspended" || status === "revoked";
 }
 
 function mapCaseStatus(status: string): CaseStatus {
@@ -304,7 +311,7 @@ function mapOnboardingMemberToApplication(item: BackendMemberItem): Verification
     skills: [],
     languages: [],
     serviceAreas: [],
-    status: "PENDING",
+    status: "INCOMPLETE",
     submittedAt: item.createdAt,
     createdAt: item.createdAt,
     reviewerNotes: "Member is currently undergoing onboarding verification (application not yet submitted).",
@@ -322,6 +329,11 @@ function mapOnboardingMemberToApplication(item: BackendMemberItem): Verification
 }
 
 function mergeOnboardingMembers(apps: VerificationApplication[], members: BackendMemberItem[]): VerificationApplication[] {
+  // Keep Verifications in sync with Members: a suspended member's application shows as SUSPENDED
+  const statusByEmail = new Map(members.map((m) => [m.email.toLowerCase(), m.memberStatus]));
+  apps = apps.map((a) =>
+    isSuspendedMember(statusByEmail.get(a.email.toLowerCase())) ? { ...a, status: "SUSPENDED" as const } : a,
+  );
   const appEmails = new Set(apps.map((a) => a.email.toLowerCase()));
   const onboarding = members
     .filter((m) => (!m.memberStatus || m.memberStatus === "pending") && !appEmails.has(m.email.toLowerCase()))
@@ -331,6 +343,11 @@ function mergeOnboardingMembers(apps: VerificationApplication[], members: Backen
 
 export const adminApi = {
   isMockMode: () => false,
+
+  // The file a member uploaded for their application (ID, proof of residence, bank evidence, ...)
+  getDocumentFile(docId: string): Promise<Blob> {
+    return apiFile(`/admin/documents/${docId}/file`);
+  },
   clearCache: () => {
     cache.clear();
     try {
@@ -397,6 +414,14 @@ export const adminApi = {
             city: string | null;
             createdAt: string;
             channels: { id: string; kind: string; value: string; status: string }[];
+            documents?: {
+              id: string;
+              type: string;
+              originalName: string;
+              status: string;
+              reviewerNote: string | null;
+              createdAt: string;
+            }[];
             history: {
               id: string;
               to: string;
@@ -426,7 +451,7 @@ export const adminApi = {
             skills: [],
             languages: [],
             serviceAreas: m.city ? [m.city] : [],
-            status: m.memberStatus === "active" ? "VERIFIED" : m.memberStatus === "suspended" ? "SUSPENDED" : "PENDING",
+            status: m.memberStatus === "active" ? "VERIFIED" : isSuspendedMember(m.memberStatus) ? "SUSPENDED" : "INCOMPLETE",
             submittedAt: m.createdAt,
             createdAt: m.createdAt,
             reviewerNotes: "Onboarding in progress — awaiting final application submission.",
@@ -435,7 +460,17 @@ export const adminApi = {
             phoneVerifiedAt: m.phone ? m.createdAt : null,
             conductAcceptedAt: null,
             conductVersion: null,
-            documents: [],
+            // Shown once the backend sends the applicant's uploaded documents with the member detail
+            documents: (m.documents ?? []).map((d) => ({
+              id: d.id,
+              type: d.type as ApplicationDocType,
+              label: mapDocLabel(d.type),
+              fileName: d.originalName,
+              status: mapDocStatus(d.status),
+              verified: d.status === "accepted",
+              reviewerNote: d.reviewerNote ?? undefined,
+              uploadedAt: d.createdAt.slice(0, 10),
+            })),
             channels: m.channels.map((ch) => ({
               id: ch.id,
               platform: ch.kind,
@@ -473,6 +508,7 @@ export const adminApi = {
               tradingName: string | null;
               scope: string | null;
               city: string | null;
+              memberStatus?: string | null;
               channels?: { id: string; kind: string; value: string; status: string }[];
             } | null;
             documents: {
@@ -581,7 +617,7 @@ export const adminApi = {
         skills: [],
         languages: [],
         serviceAreas: p?.city ? [p.city] : [],
-        status: mapAppStatus(application.status),
+        status: isSuspendedMember(p?.memberStatus) ? "SUSPENDED" : mapAppStatus(application.status),
         submittedAt: application.submittedAt,
         createdAt: application.createdAt,
         reviewerNotes: "",
@@ -725,7 +761,8 @@ export const adminApi = {
   async listMembers(): Promise<MemberRecord[]> {
     return cached("members", async () => {
       const res = await api<{ items: BackendMemberItem[] }>("/admin/members?pageSize=50");
-      return res.items.map(mapMember);
+      // People with no membership status are still applying; they belong in Verifications
+      return res.items.filter((m) => m.memberStatus).map(mapMember);
     });
   },
 

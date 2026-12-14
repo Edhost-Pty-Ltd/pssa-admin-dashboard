@@ -16,7 +16,7 @@ export type VerificationDecision =
   | "REINSTATED";
 
 export type DocumentStatus = "PENDING" | "ACCEPTED" | "REJECTED";
-export type MemberStatus = "ACTIVE" | "SUSPENDED" | "PROBATION";
+export type MemberStatus = "ACTIVE" | "SUSPENDED" | "PROBATION" | "INACTIVE";
 export type MemberTier = "FOUNDING" | "VERIFIED" | "ASSOCIATE";
 export type ListingStatus = "ACTIVE" | "PENDING" | "PAUSED" | "FLAGGED";
 export type CaseStatus = "OPEN" | "INVESTIGATING" | "ESCALATED" | "RESOLVED";
