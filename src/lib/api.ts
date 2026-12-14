@@ -59,6 +59,24 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   return data as T;
 }
 
+// Downloads a private file (e.g. a member's uploaded document) with the admin's login cookie.
+// Uses fetch so it works when the API is on another domain; the result is shown from memory.
+export async function apiFile(path: string): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { credentials: "include" });
+  } catch {
+    throw new ApiError(0, "We couldn't reach the server. Check your connection and try again.");
+  }
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      res.status === 404 ? "That file is no longer available." : `Could not open this document (${res.status}).`,
+    );
+  }
+  return res.blob();
+}
+
 export const errorMessage = (error: unknown) =>
   error instanceof ApiError ? error.message : error instanceof Error ? error.message : "Something went wrong.";
 
