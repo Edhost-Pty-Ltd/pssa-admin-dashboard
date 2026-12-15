@@ -292,7 +292,12 @@ export default function Overview() {
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-semibold text-navy">{m.fullName}</p>
+                    <Link
+                      to={`/admin/users/${m.id}`}
+                      className="truncate text-sm font-semibold text-navy hover:text-green-dark hover:underline"
+                    >
+                      {m.fullName}
+                    </Link>
                     <Badge tone={statusTone(m.tier)}>{m.tier}</Badge>
                   </div>
                   <p className="mt-0.5 truncate text-[11px] text-muted">

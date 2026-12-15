@@ -116,6 +116,8 @@ export interface DecisionRecord {
 
 export interface VerificationApplication {
   id: string;
+  // The applicant's member profile, used to link to /admin/users/:id
+  memberProfileId?: string;
   referenceCode: string;
   applicantName: string;
   businessName: string;

@@ -69,8 +69,8 @@ export function PageHeader({
   actions,
 }: {
   kicker: string;
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   actions?: ReactNode;
 }) {
   return (

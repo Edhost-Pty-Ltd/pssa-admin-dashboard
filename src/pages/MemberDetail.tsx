@@ -1,3 +1,4 @@
+import { channelUrl, mailtoUrl, telUrl } from "../lib/links";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
@@ -92,11 +93,19 @@ export default function MemberDetail() {
             </div>
             <div>
               <p className="font-bold uppercase tracking-wider text-muted">Email</p>
-              <p className="mt-1 font-medium text-navy">{member.email}</p>
+              <a href={mailtoUrl(member.email) ?? undefined} className="mt-1 inline-block font-medium text-navy underline decoration-navy/25 underline-offset-2 hover:text-green-dark hover:decoration-green">
+                {member.email}
+              </a>
             </div>
             <div>
               <p className="font-bold uppercase tracking-wider text-muted">Phone</p>
-              <p className="mt-1 font-medium text-navy">{member.phone || "—"}</p>
+              {member.phone ? (
+                <a href={telUrl(member.phone) ?? undefined} className="mt-1 inline-block font-medium text-navy underline decoration-navy/25 underline-offset-2 hover:text-green-dark hover:decoration-green">
+                  {member.phone}
+                </a>
+              ) : (
+                <p className="mt-1 font-medium text-navy">—</p>
+              )}
             </div>
             <div>
               <p className="font-bold uppercase tracking-wider text-muted">City / Address</p>
@@ -116,17 +125,31 @@ export default function MemberDetail() {
               <p className="mt-2 text-xs text-muted">No trading channels declared yet.</p>
             ) : (
               <div className="mt-2.5 space-y-2">
-                {member.channels.map((ch) => (
+                {member.channels.map((ch) => {
+                  const url = channelUrl(ch.kind, ch.value);
+                  return (
                   <div key={ch.id} className="flex items-center justify-between rounded-xl border border-line bg-soft/40 px-3.5 py-2.5">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs font-bold text-navy">{ch.kind}</p>
-                      <p className="text-xs text-muted">{ch.value}</p>
+                      {url ? (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className="block truncate text-xs text-green-dark underline underline-offset-2 hover:text-green"
+                        >
+                          {ch.value}
+                        </a>
+                      ) : (
+                        <p className="text-xs text-muted">{ch.value}</p>
+                      )}
                     </div>
                     <Badge tone={ch.status === "verified" || ch.status === "confirmed" ? "green" : "amber"}>
                       {ch.status}
                     </Badge>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

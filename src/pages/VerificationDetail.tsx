@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { Badge, PageHeader, statusTone } from "../components/ui/Badge";
 import { adminApi } from "../lib/adminApi";
 import { errorMessage } from "../lib/api";
+import { channelUrl, mailtoUrl, telUrl } from "../lib/links";
 import type { ApplicationDocument, VerificationApplication, VerificationDecision } from "../types/admin";
 
 const ACTIONS: Record<
@@ -187,8 +188,41 @@ export default function VerificationDetail() {
 
       <PageHeader
         kicker={app.referenceCode}
-        title={app.applicantName}
-        description={`${app.businessName} · ${app.city}, ${app.province}`}
+        title={
+          app.memberProfileId ? (
+            <Link
+              to={`/admin/users/${app.memberProfileId}`}
+              className="underline decoration-navy/20 underline-offset-4 hover:text-green-dark hover:decoration-green"
+              title="Open member profile"
+            >
+              {app.applicantName}
+            </Link>
+          ) : (
+            app.applicantName
+          )
+        }
+        description={
+          <>
+            {app.businessName}
+            {app.city ? ` · ${app.city}` : ""}
+            {app.email && (
+              <>
+                {" · "}
+                <a href={mailtoUrl(app.email) ?? undefined} className="underline underline-offset-2 hover:text-green-dark">
+                  {app.email}
+                </a>
+              </>
+            )}
+            {app.phone && (
+              <>
+                {" · "}
+                <a href={telUrl(app.phone) ?? undefined} className="underline underline-offset-2 hover:text-green-dark">
+                  {app.phone}
+                </a>
+              </>
+            )}
+          </>
+        }
         actions={
           <button
             type="button"
@@ -408,7 +442,18 @@ export default function VerificationDetail() {
                 <div key={ch.id} className="flex items-center justify-between rounded-xl border border-line px-4 py-2.5">
                   <div>
                     <p className="text-sm font-semibold text-navy">{ch.platform}</p>
-                    <p className="text-xs text-muted">{ch.handle}</p>
+                    {channelUrl(ch.platform, ch.handle) ? (
+                      <a
+                        href={channelUrl(ch.platform, ch.handle) ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="text-xs text-green-dark underline underline-offset-2 hover:text-green"
+                      >
+                        {ch.handle}
+                      </a>
+                    ) : (
+                      <p className="text-xs text-muted">{ch.handle}</p>
+                    )}
                   </div>
                   <button
                     type="button"

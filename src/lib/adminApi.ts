@@ -30,7 +30,10 @@ const cache = new Map<string, { data: unknown; ts: number; promise?: Promise<unk
 function readSessionCache<T>(key: string): T | undefined {
   try {
     const raw = sessionStorage.getItem(`pssa_swr:${key}`);
-    return raw ? (JSON.parse(raw) as T) : undefined;
+    if (!raw) return undefined;
+    const saved = JSON.parse(raw) as { build?: string; data?: T };
+    // Ignore anything saved by a different build of the admin
+    return saved.build === __BUILD_ID__ ? saved.data : undefined;
   } catch {
     return undefined;
   }
@@ -38,7 +41,7 @@ function readSessionCache<T>(key: string): T | undefined {
 
 function writeSessionCache(key: string, data: unknown) {
   try {
-    sessionStorage.setItem(`pssa_swr:${key}`, JSON.stringify(data));
+    sessionStorage.setItem(`pssa_swr:${key}`, JSON.stringify({ build: __BUILD_ID__, data }));
   } catch {
     // ignore quota/private mode errors
   }
@@ -311,6 +314,7 @@ function mapOnboardingMemberToApplication(item: BackendMemberItem): Verification
     skills: [],
     languages: [],
     serviceAreas: [],
+    memberProfileId: item.id,
     status: "INCOMPLETE",
     submittedAt: item.createdAt,
     createdAt: item.createdAt,
@@ -380,7 +384,7 @@ export const adminApi = {
       const mappedApps = res.applications.map(mapListApplication);
       return {
         applications: mergeOnboardingMembers(mappedApps, res.members),
-        members: res.members.map(mapMember),
+        members: res.members.filter((m) => m.memberStatus).map(mapMember),
         cases: res.cases.map(mapComplaint),
         listings: res.listings ?? [],
       };
@@ -451,6 +455,7 @@ export const adminApi = {
             skills: [],
             languages: [],
             serviceAreas: m.city ? [m.city] : [],
+            memberProfileId: memberId,
             status: m.memberStatus === "active" ? "VERIFIED" : isSuspendedMember(m.memberStatus) ? "SUSPENDED" : "INCOMPLETE",
             submittedAt: m.createdAt,
             createdAt: m.createdAt,
@@ -502,6 +507,7 @@ export const adminApi = {
           user: {
             email: string;
             memberProfile: {
+              id: string;
               firstName: string;
               lastName: string;
               phone: string | null;
@@ -617,6 +623,7 @@ export const adminApi = {
         skills: [],
         languages: [],
         serviceAreas: p?.city ? [p.city] : [],
+        memberProfileId: p?.id,
         status: isSuspendedMember(p?.memberStatus) ? "SUSPENDED" : mapAppStatus(application.status),
         submittedAt: application.submittedAt,
         createdAt: application.createdAt,
