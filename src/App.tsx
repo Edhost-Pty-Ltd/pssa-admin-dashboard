@@ -25,6 +25,7 @@ export default function App() {
           <Route path="verifications/:id" element={<VerificationDetail />} />
           <Route path="renewals" element={<Renewals />} />
           <Route path="users" element={<Users />} />
+          <Route path="users/all" element={<Users fullList />} />
           <Route path="users/:id" element={<MemberDetail />} />
           <Route path="complaints" element={<Complaints />} />
           <Route path="tutorials" element={<Tutorials />} />

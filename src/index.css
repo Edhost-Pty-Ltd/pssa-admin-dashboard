@@ -32,6 +32,7 @@
   --color-green-soft: #eaf8f1;
   --color-sand: #efe6d4;
   --color-sand-dark: #d9c7a3;
+  --color-sand-light: #f7f1e6;
 }
 
 @layer base {
@@ -3479,8 +3480,8 @@ td small {
 }
 
 /* ==========================================================================
-   PSASA Admin Dashboard — Chic Editorial & Responsive Ambient Layer
-   Strictly preserves PSASA palette: Navy (#0b2037), Emerald (#18a269), Sand (#efe6d4)
+   PSSA Admin Dashboard — Chic Editorial & Responsive Ambient Layer
+   Strictly preserves PSSA palette: Navy (#0b2037), Emerald (#18a269), Sand (#efe6d4)
    ========================================================================== */
 
 @keyframes pageEnter {
@@ -3546,7 +3547,7 @@ td small {
     0 1px 2px rgba(11, 32, 55, 0.04);
 }
 
-/* Editorial luxury glass & motion tokens (aligned with PSASA landing page) */
+/* Editorial luxury glass & motion tokens (aligned with PSSA landing page) */
 .glass-panel {
   background: rgb(255 255 255 / 0.82);
   backdrop-filter: blur(18px) saturate(1.25);
@@ -3607,4 +3608,10 @@ td small {
   .glass-card:hover {
     transform: none;
   }
+}
+
+/* Film grain, same as the landing page */
+.grain {
+  background-image: url("/images/grain.png");
+  background-size: 160px 160px;
 }

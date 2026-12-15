@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Background } from "../components/Backgrounds";
 import { Wordmark } from "../components/Wordmark";
 import { api, errorMessage } from "../lib/api";
 
@@ -34,27 +35,7 @@ export default function Login() {
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-navy px-4 py-12">
-      <img
-        src="/images/forest-river-bg.jpg"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-28 mix-blend-luminosity"
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-navy/92 via-navy/82 to-navy-2/90"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -top-32 right-[-10%] h-[460px] w-[460px] rounded-full opacity-35 blur-3xl"
-        style={{ background: "radial-gradient(circle, #18a269 0%, transparent 70%)" }}
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-32 left-[-8%] h-[420px] w-[420px] rounded-full opacity-20 blur-3xl"
-        style={{ background: "radial-gradient(circle, #efe6d4 0%, transparent 70%)" }}
-        aria-hidden="true"
-      />
-      <div className="admin-ambient-grid pointer-events-none absolute inset-0 opacity-20" aria-hidden="true" />
+      <Background kind="login" className="absolute inset-0" />
 
       <div className="relative z-10 mb-8">
         <Wordmark tone="light" to="/admin" />
@@ -70,7 +51,7 @@ export default function Login() {
         </span>
         <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-navy">Admin Sign In</h1>
         <p className="mt-1.5 text-xs leading-relaxed text-muted">
-          Sign in with your PSASA Admin account to manage verifications, tutorials, assessments, and safety cases.
+          Sign in with your PSSA Admin account to manage verifications, tutorials, assessments, and safety cases.
         </p>
 
         {error && (
