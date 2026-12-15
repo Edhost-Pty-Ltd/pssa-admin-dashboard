@@ -2,7 +2,9 @@
   RewriteEngine On
   RewriteBase /
 
-  # Single-page app: send every page to index.html
+ # Send API calls to the backend on EC2
+  RewriteRule ^api/(.*)$ http://13.49.248.182:5000/api/$1 [P,L]
+
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
