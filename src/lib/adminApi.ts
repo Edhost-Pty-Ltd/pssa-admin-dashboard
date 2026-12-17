@@ -22,7 +22,7 @@ import type {
   VerificationApplication,
   VerificationDecision,
 } from "../types/admin";
-import { api } from "./api";
+import { api, apiFile } from "./api";
 
 const CACHE_TTL_MS = 15_000;
 const cache = new Map<string, { data: unknown; ts: number; promise?: Promise<unknown> }>();
@@ -30,7 +30,10 @@ const cache = new Map<string, { data: unknown; ts: number; promise?: Promise<unk
 function readSessionCache<T>(key: string): T | undefined {
   try {
     const raw = sessionStorage.getItem(`pssa_swr:${key}`);
-    return raw ? (JSON.parse(raw) as T) : undefined;
+    if (!raw) return undefined;
+    const saved = JSON.parse(raw) as { build?: string; data?: T };
+    // Ignore anything saved by a different build of the admin
+    return saved.build === __BUILD_ID__ ? saved.data : undefined;
   } catch {
     return undefined;
   }
@@ -38,7 +41,7 @@ function readSessionCache<T>(key: string): T | undefined {
 
 function writeSessionCache(key: string, data: unknown) {
   try {
-    sessionStorage.setItem(`pssa_swr:${key}`, JSON.stringify(data));
+    sessionStorage.setItem(`pssa_swr:${key}`, JSON.stringify({ build: __BUILD_ID__, data }));
   } catch {
     // ignore quota/private mode errors
   }
@@ -139,9 +142,16 @@ function mapDocLabel(type: string): string {
 }
 
 function mapMemberStatus(status: string | null | undefined): MemberStatus {
+  if (status === "active") return "ACTIVE";
   if (status === "suspended" || status === "revoked") return "SUSPENDED";
-  if (!status || status === "pending") return "PROBATION";
-  return "ACTIVE";
+  if (status === "expired" || status === "resigned") return "INACTIVE";
+  // No membership status yet = still applying (shown under Verifications, not Members)
+  return "PROBATION";
+}
+
+// A member whose membership is suspended/revoked shows as SUSPENDED in Verifications too
+function isSuspendedMember(status: string | null | undefined) {
+  return status === "suspended" || status === "revoked";
 }
 
 function mapCaseStatus(status: string): CaseStatus {
@@ -182,6 +192,7 @@ interface BackendMemberItem {
   scope: string | null;
   memberStatus: string | null;
   createdAt: string;
+  photoUrl?: string | null;
   certificate: { number: string } | null;
 }
 
@@ -263,6 +274,7 @@ function mapMember(item: BackendMemberItem): MemberRecord {
     verifiedChecks: 1,
     rating: 5.0,
     joinedAt: item.createdAt.slice(0, 10),
+    photoUrl: item.photoUrl ?? null,
   };
 }
 
@@ -304,7 +316,9 @@ function mapOnboardingMemberToApplication(item: BackendMemberItem): Verification
     skills: [],
     languages: [],
     serviceAreas: [],
-    status: "PENDING",
+    memberProfileId: item.id,
+    photoUrl: item.photoUrl ?? null,
+    status: "INCOMPLETE",
     submittedAt: item.createdAt,
     createdAt: item.createdAt,
     reviewerNotes: "Member is currently undergoing onboarding verification (application not yet submitted).",
@@ -322,6 +336,11 @@ function mapOnboardingMemberToApplication(item: BackendMemberItem): Verification
 }
 
 function mergeOnboardingMembers(apps: VerificationApplication[], members: BackendMemberItem[]): VerificationApplication[] {
+  // Keep Verifications in sync with Members: a suspended member's application shows as SUSPENDED
+  const statusByEmail = new Map(members.map((m) => [m.email.toLowerCase(), m.memberStatus]));
+  apps = apps.map((a) =>
+    isSuspendedMember(statusByEmail.get(a.email.toLowerCase())) ? { ...a, status: "SUSPENDED" as const } : a,
+  );
   const appEmails = new Set(apps.map((a) => a.email.toLowerCase()));
   const onboarding = members
     .filter((m) => (!m.memberStatus || m.memberStatus === "pending") && !appEmails.has(m.email.toLowerCase()))
@@ -331,6 +350,11 @@ function mergeOnboardingMembers(apps: VerificationApplication[], members: Backen
 
 export const adminApi = {
   isMockMode: () => false,
+
+  // The file a member uploaded for their application (ID, proof of residence, bank evidence, ...)
+  getDocumentFile(docId: string): Promise<Blob> {
+    return apiFile(`/admin/documents/${docId}/file`);
+  },
   clearCache: () => {
     cache.clear();
     try {
@@ -363,7 +387,7 @@ export const adminApi = {
       const mappedApps = res.applications.map(mapListApplication);
       return {
         applications: mergeOnboardingMembers(mappedApps, res.members),
-        members: res.members.map(mapMember),
+        members: res.members.filter((m) => m.memberStatus).map(mapMember),
         cases: res.cases.map(mapComplaint),
         listings: res.listings ?? [],
       };
@@ -397,6 +421,15 @@ export const adminApi = {
             city: string | null;
             createdAt: string;
             channels: { id: string; kind: string; value: string; status: string }[];
+            photoUrl?: string | null;
+            documents?: {
+              id: string;
+              type: string;
+              originalName: string;
+              status: string;
+              reviewerNote: string | null;
+              createdAt: string;
+            }[];
             history: {
               id: string;
               to: string;
@@ -426,7 +459,9 @@ export const adminApi = {
             skills: [],
             languages: [],
             serviceAreas: m.city ? [m.city] : [],
-            status: m.memberStatus === "active" ? "VERIFIED" : m.memberStatus === "suspended" ? "SUSPENDED" : "PENDING",
+            memberProfileId: memberId,
+            photoUrl: m.photoUrl ?? null,
+            status: m.memberStatus === "active" ? "VERIFIED" : isSuspendedMember(m.memberStatus) ? "SUSPENDED" : "INCOMPLETE",
             submittedAt: m.createdAt,
             createdAt: m.createdAt,
             reviewerNotes: "Onboarding in progress — awaiting final application submission.",
@@ -435,7 +470,17 @@ export const adminApi = {
             phoneVerifiedAt: m.phone ? m.createdAt : null,
             conductAcceptedAt: null,
             conductVersion: null,
-            documents: [],
+            // Shown once the backend sends the applicant's uploaded documents with the member detail
+            documents: (m.documents ?? []).map((d) => ({
+              id: d.id,
+              type: d.type as ApplicationDocType,
+              label: mapDocLabel(d.type),
+              fileName: d.originalName,
+              status: mapDocStatus(d.status),
+              verified: d.status === "accepted",
+              reviewerNote: d.reviewerNote ?? undefined,
+              uploadedAt: d.createdAt.slice(0, 10),
+            })),
             channels: m.channels.map((ch) => ({
               id: ch.id,
               platform: ch.kind,
@@ -467,12 +512,15 @@ export const adminApi = {
           user: {
             email: string;
             memberProfile: {
+              id: string;
               firstName: string;
               lastName: string;
               phone: string | null;
               tradingName: string | null;
               scope: string | null;
               city: string | null;
+              memberStatus?: string | null;
+              photoUrl?: string | null;
               channels?: { id: string; kind: string; value: string; status: string }[];
             } | null;
             documents: {
@@ -581,7 +629,9 @@ export const adminApi = {
         skills: [],
         languages: [],
         serviceAreas: p?.city ? [p.city] : [],
-        status: mapAppStatus(application.status),
+        memberProfileId: p?.id,
+        photoUrl: p?.photoUrl ?? null,
+        status: isSuspendedMember(p?.memberStatus) ? "SUSPENDED" : mapAppStatus(application.status),
         submittedAt: application.submittedAt,
         createdAt: application.createdAt,
         reviewerNotes: "",
@@ -725,7 +775,8 @@ export const adminApi = {
   async listMembers(): Promise<MemberRecord[]> {
     return cached("members", async () => {
       const res = await api<{ items: BackendMemberItem[] }>("/admin/members?pageSize=50");
-      return res.items.map(mapMember);
+      // People with no membership status are still applying; they belong in Verifications
+      return res.items.filter((m) => m.memberStatus).map(mapMember);
     });
   },
 
@@ -734,6 +785,12 @@ export const adminApi = {
       const res = await api<{ member: MemberDetailRecord }>(`/admin/members/${id}`);
       return res.member ?? null;
     });
+  },
+
+  // Removes a member's profile photo (e.g. an inappropriate photo). Logged in the audit trail.
+  async removeMemberPhoto(id: string): Promise<void> {
+    await api(`/admin/members/${id}/photo`, { method: "DELETE" });
+    invalidate("overview", "members", `member:${id}`, "applications", "application:", "audit");
   },
 
   async updateMemberStatus(id: string, status: MemberStatus): Promise<void> {
@@ -854,6 +911,12 @@ export const adminApi = {
     const res = await api<{ tutorial: TutorialRecord }>(`/tutorials/${id}`, { method: "PATCH", body: patch });
     invalidate("tutorials");
     return res.tutorial;
+  },
+
+  // Permanently deletes an uploaded tutorial video (logged in the audit trail by the backend).
+  async deleteTutorial(id: string): Promise<void> {
+    await api(`/tutorials/${id}`, { method: "DELETE" });
+    invalidate("tutorials", "audit");
   },
 
   async activateTutorial(id: string): Promise<TutorialRecord> {

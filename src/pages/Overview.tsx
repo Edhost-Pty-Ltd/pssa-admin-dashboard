@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon, type IconName } from "../components/Icon";
+import { Avatar } from "../components/ui/Avatar";
 import { Badge, statusTone } from "../components/ui/Badge";
 import { adminApi } from "../lib/adminApi";
 import type {
@@ -141,7 +142,7 @@ export default function Overview() {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-sand">
               <span className="h-1.5 w-1.5 rounded-full bg-green" />
-              {getGreeting()} · PSASA Trust &amp; Safety Desk
+              {getGreeting()} · PSSA Trust &amp; Safety Desk
             </div>
             <h1 className="mt-3.5 font-display text-2xl font-semibold tracking-tight text-white sm:text-[34px] sm:leading-[1.12]">
               Shopper Verification &amp; <span className="text-sand">Scam Prevention</span>
@@ -290,9 +291,15 @@ export default function Overview() {
                 key={m.id}
                 className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-soft/45 px-3.5 py-3 transition hover:border-green/35 hover:bg-white"
               >
-                <div className="min-w-0">
+                <Avatar photoUrl={m.photoUrl} name={m.fullName} size={36} />
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-semibold text-navy">{m.fullName}</p>
+                    <Link
+                      to={`/admin/users/${m.id}`}
+                      className="truncate text-sm font-semibold text-navy hover:text-green-dark hover:underline"
+                    >
+                      {m.fullName}
+                    </Link>
                     <Badge tone={statusTone(m.tier)}>{m.tier}</Badge>
                   </div>
                   <p className="mt-0.5 truncate text-[11px] text-muted">

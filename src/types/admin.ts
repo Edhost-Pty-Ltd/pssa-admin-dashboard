@@ -16,7 +16,7 @@ export type VerificationDecision =
   | "REINSTATED";
 
 export type DocumentStatus = "PENDING" | "ACCEPTED" | "REJECTED";
-export type MemberStatus = "ACTIVE" | "SUSPENDED" | "PROBATION";
+export type MemberStatus = "ACTIVE" | "SUSPENDED" | "PROBATION" | "INACTIVE";
 export type MemberTier = "FOUNDING" | "VERIFIED" | "ASSOCIATE";
 export type ListingStatus = "ACTIVE" | "PENDING" | "PAUSED" | "FLAGGED";
 export type CaseStatus = "OPEN" | "INVESTIGATING" | "ESCALATED" | "RESOLVED";
@@ -116,6 +116,9 @@ export interface DecisionRecord {
 
 export interface VerificationApplication {
   id: string;
+  // The applicant's member profile, used to link to /admin/users/:id
+  memberProfileId?: string;
+  photoUrl?: string | null;
   referenceCode: string;
   applicantName: string;
   businessName: string;
@@ -166,6 +169,7 @@ export interface MemberRecord {
   verifiedChecks: number;
   rating: number;
   joinedAt: string;
+  photoUrl?: string | null;
 }
 
 export interface ListingRecord {
@@ -207,6 +211,7 @@ export interface TutorialRecord {
   createdAt: string;
   /** Local object URL used in mock mode for in-browser video preview. */
   previewUrl?: string;
+  streamUrl?: string;
 }
 
 export interface ExamOption {
@@ -248,6 +253,7 @@ export interface NotificationItem {
 
 export interface MemberDetailRecord {
   id: string;
+  photoUrl?: string | null;
   email: string;
   firstName: string;
   lastName: string;

@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
+import { Avatar } from "../components/ui/Avatar";
 import { Badge, PageHeader, statusTone } from "../components/ui/Badge";
 import { adminApi } from "../lib/adminApi";
+import { errorMessage } from "../lib/api";
+import { channelUrl, mailtoUrl, telUrl } from "../lib/links";
 import type { ApplicationDocument, VerificationApplication, VerificationDecision } from "../types/admin";
 
 const ACTIONS: Record<
@@ -60,6 +63,13 @@ export default function VerificationDetail() {
   const [busy, setBusy] = useState(false);
   const [docModal, setDocModal] = useState<ApplicationDocument | null>(null);
   const [docNote, setDocNote] = useState("");
+  // Document viewer: which document is open, its file (as a temporary blob URL) and loading/error state
+  const [viewer, setViewer] = useState<{
+    doc: ApplicationDocument;
+    url?: string;
+    kind?: "image" | "pdf" | "other";
+    error?: string;
+  } | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -117,6 +127,22 @@ export default function VerificationDetail() {
     notify(status === "ACCEPTED" ? `${doc.label} accepted.` : `${doc.label} marked not accepted.`);
   };
 
+  const openDocument = async (doc: ApplicationDocument) => {
+    setViewer({ doc });
+    try {
+      const blob = await adminApi.getDocumentFile(doc.id);
+      const kind = blob.type.startsWith("image/") ? "image" : blob.type === "application/pdf" ? "pdf" : "other";
+      setViewer({ doc, url: URL.createObjectURL(blob), kind });
+    } catch (err) {
+      setViewer({ doc, error: errorMessage(err) });
+    }
+  };
+
+  const closeDocument = () => {
+    if (viewer?.url) URL.revokeObjectURL(viewer.url);
+    setViewer(null);
+  };
+
   const toggleChannel = async (channelId: string) => {
     await adminApi.toggleApplicationChannel(app.id, channelId);
     await load();
@@ -163,8 +189,44 @@ export default function VerificationDetail() {
 
       <PageHeader
         kicker={app.referenceCode}
-        title={app.applicantName}
-        description={`${app.businessName} · ${app.city}, ${app.province}`}
+        title={
+          <span className="flex items-center gap-4">
+            <Avatar photoUrl={app.photoUrl} name={app.applicantName} size={56} />
+            {app.memberProfileId ? (
+            <Link
+              to={`/admin/users/${app.memberProfileId}`}
+              className="underline decoration-navy/20 underline-offset-4 hover:text-green-dark hover:decoration-green"
+              title="Open member profile"
+            >
+              {app.applicantName}
+            </Link>
+          ) : (
+            app.applicantName
+          )}
+          </span>
+        }
+        description={
+          <>
+            {app.businessName}
+            {app.city ? ` · ${app.city}` : ""}
+            {app.email && (
+              <>
+                {" · "}
+                <a href={mailtoUrl(app.email) ?? undefined} className="underline underline-offset-2 hover:text-green-dark">
+                  {app.email}
+                </a>
+              </>
+            )}
+            {app.phone && (
+              <>
+                {" · "}
+                <a href={telUrl(app.phone) ?? undefined} className="underline underline-offset-2 hover:text-green-dark">
+                  {app.phone}
+                </a>
+              </>
+            )}
+          </>
+        }
         actions={
           <button
             type="button"
@@ -253,6 +315,14 @@ export default function VerificationDetail() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openDocument(doc)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-navy hover:bg-navy hover:text-white"
+                    >
+                      <Icon name="eye" size={14} />
+                      View
+                    </button>
                     <Badge tone={doc.status === "ACCEPTED" ? "green" : doc.status === "REJECTED" ? "red" : "amber"}>
                       {doc.status}
                     </Badge>
@@ -376,7 +446,18 @@ export default function VerificationDetail() {
                 <div key={ch.id} className="flex items-center justify-between rounded-xl border border-line px-4 py-2.5">
                   <div>
                     <p className="text-sm font-semibold text-navy">{ch.platform}</p>
-                    <p className="text-xs text-muted">{ch.handle}</p>
+                    {channelUrl(ch.platform, ch.handle) ? (
+                      <a
+                        href={channelUrl(ch.platform, ch.handle) ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="text-xs text-green-dark underline underline-offset-2 hover:text-green"
+                      >
+                        {ch.handle}
+                      </a>
+                    ) : (
+                      <p className="text-xs text-muted">{ch.handle}</p>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -589,6 +670,98 @@ export default function VerificationDetail() {
                 {busy ? "Saving..." : "Record decision"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {viewer && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/70 p-4"
+          onClick={closeDocument}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Viewing ${viewer.doc.label}`}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-navy">{viewer.doc.label}</h3>
+                <p className="truncate text-xs text-muted">
+                  {viewer.doc.fileName} · Uploaded {viewer.doc.uploadedAt}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge tone={viewer.doc.status === "ACCEPTED" ? "green" : viewer.doc.status === "REJECTED" ? "red" : "amber"}>
+                  {viewer.doc.status}
+                </Badge>
+                {viewer.url && (
+                  <a
+                    href={viewer.url}
+                    download={viewer.doc.fileName}
+                    className="rounded-xl border border-line px-3 py-2 text-xs font-semibold text-navy hover:bg-soft"
+                  >
+                    Download
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={closeDocument}
+                  className="rounded-xl border border-line p-2 text-navy hover:bg-soft"
+                  aria-label="Close document"
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex min-h-[320px] flex-1 items-center justify-center overflow-auto bg-soft p-4">
+              {viewer.error ? (
+                <p className="text-sm font-medium text-[#b42318]">{viewer.error}</p>
+              ) : !viewer.url ? (
+                <p className="text-sm text-muted">Loading document…</p>
+              ) : viewer.kind === "image" ? (
+                <img src={viewer.url} alt={viewer.doc.label} className="max-h-[70vh] max-w-full rounded-lg object-contain shadow" />
+              ) : viewer.kind === "pdf" ? (
+                <iframe src={viewer.url} title={viewer.doc.label} className="h-[70vh] w-full rounded-lg bg-white" />
+              ) : (
+                <p className="text-sm text-muted">This file type can't be previewed. Use Download to open it.</p>
+              )}
+            </div>
+
+            {viewer.url && (
+              <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+                {viewer.doc.status !== "REJECTED" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const doc = viewer.doc;
+                      closeDocument();
+                      setDocNote("");
+                      setDocModal(doc);
+                    }}
+                    className="rounded-xl bg-[#fff0ef] px-4 py-2 text-xs font-semibold text-[#b42318] hover:bg-[#b42318] hover:text-white"
+                  >
+                    Mark not accepted
+                  </button>
+                )}
+                {viewer.doc.status !== "ACCEPTED" && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const doc = viewer.doc;
+                      closeDocument();
+                      await reviewDoc(doc, "ACCEPTED");
+                    }}
+                    className="rounded-xl bg-green px-4 py-2 text-xs font-semibold text-white hover:bg-green-dark"
+                  >
+                    Accept document
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

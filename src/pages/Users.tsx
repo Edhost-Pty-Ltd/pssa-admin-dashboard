@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../components/Icon";
+import { Avatar } from "../components/ui/Avatar";
 import { Badge, PageHeader, statusTone } from "../components/ui/Badge";
 import { adminApi } from "../lib/adminApi";
 import type { MemberRecord, MemberStatus } from "../types/admin";
 
-export default function Users() {
+// How many members the Members page shows before "View more members"
+const PAGE_SIZE = 7;
+
+// fullList = true is the separate page at /admin/users/all that always shows everyone
+export default function Users({ fullList = false }: { fullList?: boolean }) {
   const [members, setMembers] = useState<MemberRecord[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | MemberStatus>("ALL");
@@ -30,6 +35,11 @@ export default function Users() {
     return matchesStatus && matchesQ;
   });
 
+  // Show everyone on the full-list page or while searching; otherwise the first 7
+  const showEverything = fullList || search.trim() !== "";
+  const shownShoppers = showEverything ? visibleShoppers : visibleShoppers.slice(0, PAGE_SIZE);
+  const hiddenCount = visibleShoppers.length - shownShoppers.length;
+
   const setShopperStatus = async (id: string, status: MemberStatus) => {
     await adminApi.updateMemberStatus(id, status);
     await load();
@@ -37,16 +47,25 @@ export default function Users() {
 
   return (
     <div className="space-y-6">
+      {fullList && (
+        <Link
+          to="/admin/users"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-navy"
+        >
+          <Icon name="chevron" size={14} className="rotate-180" />
+          Back to Verified Shoppers
+        </Link>
+      )}
       <PageHeader
         kicker="Member Register"
-        title="Verified Shoppers"
+        title={fullList ? "All Members" : "Verified Shoppers"}
         description="Manage verified personal shopper standing, tiers, and public directory status."
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1.5">
-            {(["ALL", "ACTIVE", "PROBATION", "SUSPENDED"] as const).map((s) => (
+            {(["ALL", "ACTIVE", "SUSPENDED", "INACTIVE"] as const).map((s) => (
               <button
                 key={s}
                 type="button"
@@ -74,14 +93,17 @@ export default function Users() {
       </div>
 
       <div className="space-y-3 md:hidden">
-        {visibleShoppers.map((m) => (
+        {shownShoppers.map((m) => (
           <div key={m.id} className="glass-card rounded-2xl p-4">
             <div className="flex items-start justify-between gap-2">
-              <Link to={`/admin/users/${m.id}`} className="min-w-0 group">
-                <p className="truncate font-bold text-navy group-hover:text-green-dark">{m.fullName}</p>
-                <p className="text-xs text-muted">
-                  {m.memberNumber} · {m.businessName} · {m.city}
-                </p>
+              <Link to={`/admin/users/${m.id}`} className="group flex min-w-0 items-center gap-3">
+                <Avatar photoUrl={m.photoUrl} name={m.fullName} size={40} />
+                <span className="min-w-0">
+                  <p className="truncate font-bold text-navy group-hover:text-green-dark">{m.fullName}</p>
+                  <p className="text-xs text-muted">
+                    {m.memberNumber} · {m.businessName} · {m.city}
+                  </p>
+                </span>
               </Link>
               <Badge tone={statusTone(m.status)}>{m.status}</Badge>
             </div>
@@ -133,14 +155,17 @@ export default function Users() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {visibleShoppers.map((m) => (
+                {shownShoppers.map((m) => (
                   <tr key={m.id} className="hover:bg-soft/50">
                     <td className="px-5 py-4">
-                      <Link to={`/admin/users/${m.id}`} className="group block">
-                        <p className="font-bold text-navy group-hover:text-green-dark">{m.fullName}</p>
-                        <p className="text-xs text-muted">
-                          {m.memberNumber} · {m.businessName} · {m.city}
-                        </p>
+                      <Link to={`/admin/users/${m.id}`} className="group flex items-center gap-3">
+                        <Avatar photoUrl={m.photoUrl} name={m.fullName} size={40} />
+                        <span>
+                          <p className="font-bold text-navy group-hover:text-green-dark">{m.fullName}</p>
+                          <p className="text-xs text-muted">
+                            {m.memberNumber} · {m.businessName} · {m.city}
+                          </p>
+                        </span>
                       </Link>
                     </td>
                     <td className="px-5 py-4">
@@ -186,6 +211,17 @@ export default function Users() {
             </table>
           </div>
         </div>
+
+      {!fullList && hiddenCount > 0 && (
+        <div className="flex justify-center pt-2">
+          <Link
+            to="/admin/users/all"
+            className="rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-dark"
+          >
+            View more members ({hiddenCount} more)
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
