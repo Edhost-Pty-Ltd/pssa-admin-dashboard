@@ -172,6 +172,17 @@ export default function Tutorials() {
     }
   };
 
+  const deleteVideo = async (t: TutorialRecord) => {
+    if (!window.confirm(`Delete "${t.title}"? The video file is removed permanently and applicants will no longer see it.`)) return;
+    try {
+      await adminApi.deleteTutorial(t.id);
+      notify("Tutorial deleted.");
+      await load();
+    } catch (err) {
+      notify(errorMessage(err), true);
+    }
+  };
+
   const toggleActiveVideo = async (t: TutorialRecord) => {
     try {
       if (t.isActive) {
@@ -428,6 +439,13 @@ export default function Tutorials() {
                           className="rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-navy hover:bg-soft"
                         >
                           Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteVideo(t)}
+                          className="rounded-lg border border-[#f9c8c4] bg-[#fff0ef] px-2.5 py-1.5 text-xs font-semibold text-[#b42318] hover:bg-[#ffe4e2]"
+                        >
+                          Delete
                         </button>
                       </div>
                       <button
