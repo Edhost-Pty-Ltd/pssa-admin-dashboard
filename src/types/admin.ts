@@ -118,6 +118,7 @@ export interface VerificationApplication {
   id: string;
   // The applicant's member profile, used to link to /admin/users/:id
   memberProfileId?: string;
+  photoUrl?: string | null;
   referenceCode: string;
   applicantName: string;
   businessName: string;
@@ -168,6 +169,7 @@ export interface MemberRecord {
   verifiedChecks: number;
   rating: number;
   joinedAt: string;
+  photoUrl?: string | null;
 }
 
 export interface ListingRecord {
@@ -251,6 +253,7 @@ export interface NotificationItem {
 
 export interface MemberDetailRecord {
   id: string;
+  photoUrl?: string | null;
   email: string;
   firstName: string;
   lastName: string;

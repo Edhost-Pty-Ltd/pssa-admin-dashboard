@@ -2,6 +2,7 @@ import { channelUrl, mailtoUrl, telUrl } from "../lib/links";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
+import { Avatar } from "../components/ui/Avatar";
 import { Badge, PageHeader, statusTone } from "../components/ui/Badge";
 import { adminApi } from "../lib/adminApi";
 import type { MemberDetailRecord } from "../types/admin";
@@ -10,6 +11,8 @@ export default function MemberDetail() {
   const { id } = useParams<{ id: string }>();
   const [member, setMember] = useState<MemberDetailRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [removing, setRemoving] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -43,6 +46,20 @@ export default function MemberDetail() {
   }
 
   const fullName = `${member.firstName} ${member.lastName}`.trim() || member.email;
+
+  const removePhoto = async () => {
+    if (!window.confirm(`Remove ${fullName}'s profile photo? They will need to upload a new one.`)) return;
+    setRemoving(true);
+    setPhotoError(null);
+    try {
+      await adminApi.removeMemberPhoto(member.id);
+      setMember({ ...member, photoUrl: null });
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Could not remove the photo.");
+    } finally {
+      setRemoving(false);
+    }
+  };
   const isVerifiedActive = member.memberStatus === "active";
   const verificationLink = member.application
     ? `/admin/verifications/${member.application.id}`
@@ -81,6 +98,26 @@ export default function MemberDetail() {
       <div className="grid gap-6 lg:grid-cols-12">
         <section className="glass-card rounded-2xl p-6 lg:col-span-7 space-y-5">
           <h2 className="text-lg font-bold text-navy">Shopper Details</h2>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <Avatar photoUrl={member.photoUrl} name={fullName} size={88} />
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted">Profile photo</p>
+              {member.photoUrl ? (
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  disabled={removing}
+                  className="rounded-lg border border-[#f9c8c4] bg-[#fff0ef] px-3 py-1.5 text-xs font-semibold text-[#b42318] hover:bg-[#ffe4e2] disabled:opacity-50"
+                >
+                  {removing ? "Removing…" : "Remove photo"}
+                </button>
+              ) : (
+                <p className="text-xs text-muted">No photo uploaded yet.</p>
+              )}
+              {photoError && <p className="text-xs font-medium text-[#b42318]">{photoError}</p>}
+            </div>
+          </div>
 
           <div className="grid gap-4 text-xs sm:grid-cols-2">
             <div>

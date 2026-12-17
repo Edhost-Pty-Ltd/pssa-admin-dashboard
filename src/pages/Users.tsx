@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../components/Icon";
+import { Avatar } from "../components/ui/Avatar";
 import { Badge, PageHeader, statusTone } from "../components/ui/Badge";
 import { adminApi } from "../lib/adminApi";
 import type { MemberRecord, MemberStatus } from "../types/admin";
@@ -13,7 +14,6 @@ export default function Users({ fullList = false }: { fullList?: boolean }) {
   const [members, setMembers] = useState<MemberRecord[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | MemberStatus>("ALL");
-  const [expanded, setExpanded] = useState(false);
 
   const load = async () => {
     const m = await adminApi.listMembers();
@@ -35,8 +35,8 @@ export default function Users({ fullList = false }: { fullList?: boolean }) {
     return matchesStatus && matchesQ;
   });
 
-  // Show everyone on the full-list page, after "View more", or while searching; otherwise the first 7
-  const showEverything = fullList || expanded || search.trim() !== "";
+  // Show everyone on the full-list page or while searching; otherwise the first 7
+  const showEverything = fullList || search.trim() !== "";
   const shownShoppers = showEverything ? visibleShoppers : visibleShoppers.slice(0, PAGE_SIZE);
   const hiddenCount = visibleShoppers.length - shownShoppers.length;
 
@@ -47,20 +47,19 @@ export default function Users({ fullList = false }: { fullList?: boolean }) {
 
   return (
     <div className="space-y-6">
+      {fullList && (
+        <Link
+          to="/admin/users"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-navy"
+        >
+          <Icon name="chevron" size={14} className="rotate-180" />
+          Back to Verified Shoppers
+        </Link>
+      )}
       <PageHeader
         kicker="Member Register"
         title={fullList ? "All Members" : "Verified Shoppers"}
         description="Manage verified personal shopper standing, tiers, and public directory status."
-        actions={
-          fullList ? (
-            <Link
-              to="/admin/users"
-              className="rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-semibold text-navy hover:bg-soft"
-            >
-              Back to members
-            </Link>
-          ) : undefined
-        }
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -70,10 +69,7 @@ export default function Users({ fullList = false }: { fullList?: boolean }) {
               <button
                 key={s}
                 type="button"
-                onClick={() => {
-                  setStatusFilter(s);
-                  setExpanded(false);
-                }}
+                onClick={() => setStatusFilter(s)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                   statusFilter === s ? "bg-green text-white" : "border border-line bg-white text-muted hover:text-navy"
                 }`}
@@ -100,11 +96,14 @@ export default function Users({ fullList = false }: { fullList?: boolean }) {
         {shownShoppers.map((m) => (
           <div key={m.id} className="glass-card rounded-2xl p-4">
             <div className="flex items-start justify-between gap-2">
-              <Link to={`/admin/users/${m.id}`} className="min-w-0 group">
-                <p className="truncate font-bold text-navy group-hover:text-green-dark">{m.fullName}</p>
-                <p className="text-xs text-muted">
-                  {m.memberNumber} · {m.businessName} · {m.city}
-                </p>
+              <Link to={`/admin/users/${m.id}`} className="group flex min-w-0 items-center gap-3">
+                <Avatar photoUrl={m.photoUrl} name={m.fullName} size={40} />
+                <span className="min-w-0">
+                  <p className="truncate font-bold text-navy group-hover:text-green-dark">{m.fullName}</p>
+                  <p className="text-xs text-muted">
+                    {m.memberNumber} · {m.businessName} · {m.city}
+                  </p>
+                </span>
               </Link>
               <Badge tone={statusTone(m.status)}>{m.status}</Badge>
             </div>
@@ -159,11 +158,14 @@ export default function Users({ fullList = false }: { fullList?: boolean }) {
                 {shownShoppers.map((m) => (
                   <tr key={m.id} className="hover:bg-soft/50">
                     <td className="px-5 py-4">
-                      <Link to={`/admin/users/${m.id}`} className="group block">
-                        <p className="font-bold text-navy group-hover:text-green-dark">{m.fullName}</p>
-                        <p className="text-xs text-muted">
-                          {m.memberNumber} · {m.businessName} · {m.city}
-                        </p>
+                      <Link to={`/admin/users/${m.id}`} className="group flex items-center gap-3">
+                        <Avatar photoUrl={m.photoUrl} name={m.fullName} size={40} />
+                        <span>
+                          <p className="font-bold text-navy group-hover:text-green-dark">{m.fullName}</p>
+                          <p className="text-xs text-muted">
+                            {m.memberNumber} · {m.businessName} · {m.city}
+                          </p>
+                        </span>
                       </Link>
                     </td>
                     <td className="px-5 py-4">
@@ -210,30 +212,13 @@ export default function Users({ fullList = false }: { fullList?: boolean }) {
           </div>
         </div>
 
-      {!fullList && (hiddenCount > 0 || expanded) && (
-        <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row sm:justify-center">
-          {hiddenCount > 0 ? (
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              className="rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-dark"
-            >
-              View more members ({hiddenCount} more)
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setExpanded(false)}
-              className="rounded-xl border border-line bg-white px-5 py-2.5 text-sm font-semibold text-navy transition hover:bg-soft"
-            >
-              Show fewer
-            </button>
-          )}
+      {!fullList && hiddenCount > 0 && (
+        <div className="flex justify-center pt-2">
           <Link
             to="/admin/users/all"
-            className="text-sm font-semibold text-green-dark underline hover:text-green"
+            className="rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-dark"
           >
-            Open full member list
+            View more members ({hiddenCount} more)
           </Link>
         </div>
       )}

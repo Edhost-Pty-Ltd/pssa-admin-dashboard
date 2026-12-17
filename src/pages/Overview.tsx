@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon, type IconName } from "../components/Icon";
+import { Avatar } from "../components/ui/Avatar";
 import { Badge, statusTone } from "../components/ui/Badge";
 import { adminApi } from "../lib/adminApi";
 import type {
@@ -290,7 +291,8 @@ export default function Overview() {
                 key={m.id}
                 className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-soft/45 px-3.5 py-3 transition hover:border-green/35 hover:bg-white"
               >
-                <div className="min-w-0">
+                <Avatar photoUrl={m.photoUrl} name={m.fullName} size={36} />
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <Link
                       to={`/admin/users/${m.id}`}

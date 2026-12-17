@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
+import { Avatar } from "../components/ui/Avatar";
 import { Badge, PageHeader, statusTone } from "../components/ui/Badge";
 import { adminApi } from "../lib/adminApi";
 import { errorMessage } from "../lib/api";
@@ -189,7 +190,9 @@ export default function VerificationDetail() {
       <PageHeader
         kicker={app.referenceCode}
         title={
-          app.memberProfileId ? (
+          <span className="flex items-center gap-4">
+            <Avatar photoUrl={app.photoUrl} name={app.applicantName} size={56} />
+            {app.memberProfileId ? (
             <Link
               to={`/admin/users/${app.memberProfileId}`}
               className="underline decoration-navy/20 underline-offset-4 hover:text-green-dark hover:decoration-green"
@@ -199,7 +202,8 @@ export default function VerificationDetail() {
             </Link>
           ) : (
             app.applicantName
-          )
+          )}
+          </span>
         }
         description={
           <>

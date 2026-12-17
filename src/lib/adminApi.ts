@@ -192,6 +192,7 @@ interface BackendMemberItem {
   scope: string | null;
   memberStatus: string | null;
   createdAt: string;
+  photoUrl?: string | null;
   certificate: { number: string } | null;
 }
 
@@ -273,6 +274,7 @@ function mapMember(item: BackendMemberItem): MemberRecord {
     verifiedChecks: 1,
     rating: 5.0,
     joinedAt: item.createdAt.slice(0, 10),
+    photoUrl: item.photoUrl ?? null,
   };
 }
 
@@ -315,6 +317,7 @@ function mapOnboardingMemberToApplication(item: BackendMemberItem): Verification
     languages: [],
     serviceAreas: [],
     memberProfileId: item.id,
+    photoUrl: item.photoUrl ?? null,
     status: "INCOMPLETE",
     submittedAt: item.createdAt,
     createdAt: item.createdAt,
@@ -418,6 +421,7 @@ export const adminApi = {
             city: string | null;
             createdAt: string;
             channels: { id: string; kind: string; value: string; status: string }[];
+            photoUrl?: string | null;
             documents?: {
               id: string;
               type: string;
@@ -456,6 +460,7 @@ export const adminApi = {
             languages: [],
             serviceAreas: m.city ? [m.city] : [],
             memberProfileId: memberId,
+            photoUrl: m.photoUrl ?? null,
             status: m.memberStatus === "active" ? "VERIFIED" : isSuspendedMember(m.memberStatus) ? "SUSPENDED" : "INCOMPLETE",
             submittedAt: m.createdAt,
             createdAt: m.createdAt,
@@ -515,6 +520,7 @@ export const adminApi = {
               scope: string | null;
               city: string | null;
               memberStatus?: string | null;
+              photoUrl?: string | null;
               channels?: { id: string; kind: string; value: string; status: string }[];
             } | null;
             documents: {
@@ -624,6 +630,7 @@ export const adminApi = {
         languages: [],
         serviceAreas: p?.city ? [p.city] : [],
         memberProfileId: p?.id,
+        photoUrl: p?.photoUrl ?? null,
         status: isSuspendedMember(p?.memberStatus) ? "SUSPENDED" : mapAppStatus(application.status),
         submittedAt: application.submittedAt,
         createdAt: application.createdAt,
@@ -780,6 +787,12 @@ export const adminApi = {
     });
   },
 
+  // Removes a member's profile photo (e.g. an inappropriate photo). Logged in the audit trail.
+  async removeMemberPhoto(id: string): Promise<void> {
+    await api(`/admin/members/${id}/photo`, { method: "DELETE" });
+    invalidate("overview", "members", `member:${id}`, "applications", "application:", "audit");
+  },
+
   async updateMemberStatus(id: string, status: MemberStatus): Promise<void> {
     const backendStatus = status === "SUSPENDED" ? "suspended" : status === "PROBATION" ? "pending" : "active";
     await api(`/admin/members/${id}/status`, {
@@ -898,6 +911,12 @@ export const adminApi = {
     const res = await api<{ tutorial: TutorialRecord }>(`/tutorials/${id}`, { method: "PATCH", body: patch });
     invalidate("tutorials");
     return res.tutorial;
+  },
+
+  // Permanently deletes an uploaded tutorial video (logged in the audit trail by the backend).
+  async deleteTutorial(id: string): Promise<void> {
+    await api(`/tutorials/${id}`, { method: "DELETE" });
+    invalidate("tutorials", "audit");
   },
 
   async activateTutorial(id: string): Promise<TutorialRecord> {
